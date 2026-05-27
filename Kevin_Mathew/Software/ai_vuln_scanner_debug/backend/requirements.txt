@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+python-dotenv
+python-owasp-zap-v2.4
+openai
+reportlab
+sslyze>=6.0.0

@@ -1,0 +1,87 @@
+version: '3.8'
+
+services:
+  zap:
+    image: zaproxy/zap-stable:latest
+    user: "zap"
+    ports:
+      - "8080:8080"   # ZAP REST API and control port
+      - "8090:8090"   # ZAP HTTP proxy (optional, for spider/active scan)
+    command:
+      - zap.sh
+      - "-daemon"
+      - "-host"
+      - "0.0.0.0"
+      - "-port"
+      - "8080"
+      - "-config"
+      - "api.addrs.addr.name=.*"
+      - "-config"
+      - "api.addrs.addr.regex=true"
+      - "-config"
+      - "api.disablekey=true"
+
+  backend:
+    build:
+      context: ./backend
+    container_name: backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    depends_on:
+      - zap
+    volumes:
+      - ./frontend/public/reports:/app/reports
+    environment:
+      # Tell the backend to use the ZAP container as its proxy
+      ZAP_PROXY: http://zap:8080
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+
+
+
+# services:
+#   zap:
+#     # Use the official, actively maintained ZAP image
+#     image: zaproxy/zap-stable
+#     container_name: zap
+#     ports:
+#       - "8080:8080"
+#     env_file:
+#       - ./backend/.env
+#     environment:
+#       ZAP_HOST: 0.0.0.0
+#       ZAP_PORT: 8080
+#       # ZAP_API_KEY is loaded from .env via env_file
+#     # No custom command needed—this image will bind correctly when ZAP_HOST/ZAP_PORT are set
+
+#   backend:
+#     build: ./backend
+#     container_name: backend
+#     ports:
+#       - "8000:8000"
+#     env_file:
+#       - ./backend/.env
+#     depends_on:
+#       - zap
+#     environment:
+#       ZAP_PROXY: http://zap:8080
+
+#   frontend:
+#     build: ./frontend
+#     container_name: frontend
+#     ports:
+#       - "3000:3000"
+#     depends_on:
+#       - backend
+
+
